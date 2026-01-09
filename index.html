@@ -7,7 +7,69 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="main-container">
+    <!-- 登入/註冊畫面 -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-container">
+            <h1>今天待辦事項</h1>
+            <div class="login-tabs">
+                <button id="loginTab" class="tab-btn active">登入</button>
+                <button id="registerTab" class="tab-btn">註冊</button>
+            </div>
+            <div id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label for="loginUsername">用戶名：</label>
+                    <input type="text" id="loginUsername" class="form-input" placeholder="請輸入用戶名">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">密碼：</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="請輸入密碼">
+                </div>
+                <button id="loginBtn" class="form-btn primary-btn">登入</button>
+                <div id="loginMessage" class="form-message"></div>
+            </div>
+            <div id="registerForm" class="login-form" style="display: none;">
+                <div class="form-group">
+                    <label for="registerUsername">用戶名：</label>
+                    <input type="text" id="registerUsername" class="form-input" placeholder="請輸入用戶名">
+                </div>
+                <div class="form-group">
+                    <label for="registerEmail">電子郵件：</label>
+                    <input type="email" id="registerEmail" class="form-input" placeholder="請輸入電子郵件">
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">密碼：</label>
+                    <input type="password" id="registerPassword" class="form-input" placeholder="請輸入密碼">
+                </div>
+                <div class="form-group">
+                    <label for="registerPasswordConfirm">確認密碼：</label>
+                    <input type="password" id="registerPasswordConfirm" class="form-input" placeholder="請再次輸入密碼">
+                </div>
+                <button id="registerBtn" class="form-btn primary-btn">註冊</button>
+                <div id="registerMessage" class="form-message"></div>
+            </div>
+            <div class="forgot-password-link">
+                <a href="#" id="forgotPasswordLink">忘記密碼？</a>
+            </div>
+            <div id="forgotPasswordForm" class="login-form" style="display: none;">
+                <h3>忘記密碼</h3>
+                <div class="form-group">
+                    <label for="forgotEmail">電子郵件：</label>
+                    <input type="email" id="forgotEmail" class="form-input" placeholder="請輸入註冊時的電子郵件">
+                </div>
+                <button id="forgotPasswordBtn" class="form-btn primary-btn">發送密碼重設通知</button>
+                <button id="backToLoginBtn" class="form-btn secondary-btn">返回登入</button>
+                <div id="forgotPasswordMessage" class="form-message"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 主應用程式（登入後顯示） -->
+    <div id="mainApp" class="main-container" style="display: none;">
+        <!-- 用戶資訊列 -->
+        <div class="user-bar">
+            <span class="user-info">歡迎，<strong id="currentUserName"></strong></span>
+            <button id="logoutBtn" class="logout-btn">登出</button>
+        </div>
         <!-- 左側月曆 -->
         <div class="left-panel" id="leftPanel">
             <div class="calendar-section" id="calendarSection">

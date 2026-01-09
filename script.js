@@ -1,19 +1,162 @@
-// 從 localStorage 載入 todos，如果沒有則使用預設值
+// 當前登入的用戶
+let currentUser = null;
+
+// 獲取當前用戶的資料鍵
+function getUserDataKey(key) {
+    if (!currentUser) return null;
+    return `${key}_${currentUser}`;
+}
+
+// 從 localStorage 載入 todos，如果沒有則返回空陣列
 function loadTodos() {
-    const savedTodos = localStorage.getItem('todos');
+    if (!currentUser) return [];
+    const dataKey = getUserDataKey('todos');
+    const savedTodos = localStorage.getItem(dataKey);
     if (savedTodos) {
         return JSON.parse(savedTodos);
     }
-    // 預設的兩個 todo items
-    return [
-        { id: 1, text: '待辦事項 1', dueDate: '', workStartTime: '', workEndTime: '', notes: [], completed: false },
-        { id: 2, text: '待辦事項 2', dueDate: '', workStartTime: '', workEndTime: '', notes: [], completed: false }
-    ];
+    // 沒有資料時返回空陣列
+    return [];
 }
 
 // 儲存 todos 到 localStorage
 function saveTodos(todos) {
-    localStorage.setItem('todos', JSON.stringify(todos));
+    if (!currentUser) return;
+    const dataKey = getUserDataKey('todos');
+    localStorage.setItem(dataKey, JSON.stringify(todos));
+}
+
+// 用戶管理功能
+function registerUser(username, email, password) {
+    // 檢查用戶名是否已存在
+    const users = getUsers();
+    if (users.find(u => u.username === username)) {
+        return { success: false, message: '用戶名已存在' };
+    }
+    
+    // 檢查電子郵件是否已存在
+    if (users.find(u => u.email === email)) {
+        return { success: false, message: '此電子郵件已被註冊' };
+    }
+    
+    // 驗證電子郵件格式
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        return { success: false, message: '請輸入有效的電子郵件地址' };
+    }
+    
+    // 創建新用戶（密碼使用簡單的 hash，實際應用中應該使用更安全的方式）
+    const newUser = {
+        username: username,
+        email: email,
+        password: simpleHash(password),
+        createdAt: new Date().toISOString()
+    };
+    
+    users.push(newUser);
+    localStorage.setItem('users', JSON.stringify(users));
+    
+    return { success: true, message: '註冊成功' };
+}
+
+// 忘記密碼功能
+function forgotPassword(email) {
+    const users = getUsers();
+    const user = users.find(u => u.email === email);
+    
+    if (!user) {
+        return { success: false, message: '找不到此電子郵件對應的帳號' };
+    }
+    
+    // 在實際應用中，這裡應該發送電子郵件
+    // 由於是純前端應用，我們只顯示提示訊息
+    return { 
+        success: true, 
+        message: `密碼重設通知已發送到 ${email}。請檢查您的電子郵件信箱。\n\n注意：這是純前端應用，實際環境中需要後端服務來發送電子郵件。` 
+    };
+}
+
+function loginUser(username, password) {
+    const users = getUsers();
+    const user = users.find(u => u.username === username);
+    
+    if (!user) {
+        return { success: false, message: '用戶名不存在' };
+    }
+    
+    if (user.password !== simpleHash(password)) {
+        return { success: false, message: '密碼錯誤' };
+    }
+    
+    currentUser = username;
+    localStorage.setItem('currentUser', username);
+    
+    return { success: true, message: '登入成功' };
+}
+
+function logoutUser() {
+    // 清除當前用戶資料（確保登出後無法訪問其他用戶資料）
+    currentUser = null;
+    localStorage.removeItem('currentUser');
+    
+    // 清空心情提醒輸入框
+    const moodReminder = document.getElementById('moodReminder');
+    if (moodReminder) {
+        moodReminder.value = '';
+    }
+}
+
+function getUsers() {
+    const users = localStorage.getItem('users');
+    return users ? JSON.parse(users) : [];
+}
+
+// 簡單的密碼 hash 函數（僅用於演示，實際應用應使用更安全的方式）
+function simpleHash(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        const char = str.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash; // Convert to 32bit integer
+    }
+    return hash.toString();
+}
+
+// 載入心情提醒
+function loadMoodReminder() {
+    if (!currentUser) {
+        // 如果沒有登入用戶，清空輸入框
+        const moodReminder = document.getElementById('moodReminder');
+        if (moodReminder) {
+            moodReminder.value = '';
+        }
+        return;
+    }
+    const moodReminder = document.getElementById('moodReminder');
+    if (moodReminder) {
+        const dataKey = getUserDataKey('moodReminder');
+        if (!dataKey) {
+            moodReminder.value = '';
+            return;
+        }
+        const saved = localStorage.getItem(dataKey);
+        if (saved) {
+            moodReminder.value = saved;
+        } else {
+            // 如果當前用戶沒有保存的資料，清空輸入框（避免顯示其他用戶的內容）
+            moodReminder.value = '';
+        }
+    }
+}
+
+// 保存心情提醒
+function saveMoodReminder() {
+    if (!currentUser) return;
+    const moodReminder = document.getElementById('moodReminder');
+    if (moodReminder) {
+        const dataKey = getUserDataKey('moodReminder');
+        localStorage.setItem(dataKey, moodReminder.value);
+    }
 }
 
 // 取得下一個可用的 ID
@@ -821,7 +964,21 @@ let currentYear = new Date().getFullYear();
 function renderCalendar() {
     const calendarDays = document.getElementById('calendarDays');
     const calendarTitle = document.getElementById('calendarTitle');
+    
+    if (!calendarDays || !calendarTitle) {
+        console.error('Calendar elements not found');
+        return;
+    }
+    
     calendarDays.innerHTML = '';
+    
+    // 確保 currentMonth 在有效範圍內（0-11）
+    if (currentMonth < 0 || currentMonth > 11) {
+        console.error('Invalid currentMonth:', currentMonth, '- Resetting to current month');
+        const now = new Date();
+        currentMonth = now.getMonth();
+        currentYear = now.getFullYear();
+    }
     
     const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
     calendarTitle.textContent = `${currentYear}年 ${monthNames[currentMonth]}`;
@@ -891,7 +1048,15 @@ function renderCalendar() {
 }
 
 function changeMonth(direction) {
+    // 確保 direction 是 1 或 -1
+    if (direction !== 1 && direction !== -1) {
+        console.error('Invalid direction:', direction);
+        return;
+    }
+    
     currentMonth += direction;
+    
+    // 處理月份溢出
     if (currentMonth > 11) {
         currentMonth = 0;
         currentYear++;
@@ -899,6 +1064,16 @@ function changeMonth(direction) {
         currentMonth = 11;
         currentYear--;
     }
+    
+    // 確保月份值在有效範圍內
+    if (currentMonth < 0 || currentMonth > 11) {
+        console.error('Invalid month value:', currentMonth);
+        // 重置為當前月份
+        const now = new Date();
+        currentMonth = now.getMonth();
+        currentYear = now.getFullYear();
+    }
+    
     // 切換月份時清除選中日期
     selectedDate = null;
     renderCalendar();
@@ -1210,27 +1385,8 @@ function initResizers() {
     }
 }
 
-// 初始化
-// 載入工作心情提醒
-function loadMoodReminder() {
-    const moodReminder = document.getElementById('moodReminder');
-    if (moodReminder) {
-        const saved = localStorage.getItem('moodReminder');
-        if (saved) {
-            moodReminder.value = saved;
-        }
-    }
-}
-
-// 保存工作心情提醒
-function saveMoodReminder() {
-    const moodReminder = document.getElementById('moodReminder');
-    if (moodReminder) {
-        localStorage.setItem('moodReminder', moodReminder.value);
-    }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
+// 初始化應用程式
+function initApp() {
     renderTodos();
     renderCalendar();
     updateStatistics();
@@ -1318,42 +1474,239 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('studyStart').addEventListener('click', startStudyClock);
     document.getElementById('studyStop').addEventListener('click', stopStudyClock);
     document.getElementById('studyReset').addEventListener('click', resetStudyClock);
+}
+
+// 設置登入/註冊事件處理
+function setupAuthHandlers() {
+    // 檢查元素是否存在
+    const loginTab = document.getElementById('loginTab');
+    const registerTab = document.getElementById('registerTab');
+    const loginBtn = document.getElementById('loginBtn');
+    const registerBtn = document.getElementById('registerBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
     
-    // 右側面板三個部分之間的可調整分隔線
-    const moodPomodoroResizer = document.getElementById('moodPomodoroResizer');
-    const moodReminderContainer = document.getElementById('moodReminderContainer');
-    const pomodoroContainer = document.getElementById('pomodoroContainer');
-    const studyClockContainer = document.getElementById('studyClockContainer');
+    if (!loginTab || !registerTab || !loginBtn || !registerBtn) {
+        console.error('登入/註冊元素未找到');
+        return;
+    }
     
-    let isMoodPomodoroResizing = false;
+    // 切換登入/註冊標籤
+    loginTab.addEventListener('click', () => {
+        loginTab.classList.add('active');
+        registerTab.classList.remove('active');
+        document.getElementById('loginForm').style.display = 'block';
+        document.getElementById('registerForm').style.display = 'none';
+        if (document.getElementById('forgotPasswordForm')) {
+            document.getElementById('forgotPasswordForm').style.display = 'none';
+        }
+        document.getElementById('loginMessage').textContent = '';
+        document.getElementById('registerMessage').textContent = '';
+    });
     
-    if (moodPomodoroResizer && moodReminderContainer && pomodoroContainer) {
-        moodPomodoroResizer.addEventListener('mousedown', (e) => {
-            isMoodPomodoroResizing = true;
-            document.addEventListener('mousemove', handleMoodPomodoroResize);
-            document.addEventListener('mouseup', stopMoodPomodoroResize);
+    registerTab.addEventListener('click', () => {
+        registerTab.classList.add('active');
+        loginTab.classList.remove('active');
+        document.getElementById('registerForm').style.display = 'block';
+        document.getElementById('loginForm').style.display = 'none';
+        if (document.getElementById('forgotPasswordForm')) {
+            document.getElementById('forgotPasswordForm').style.display = 'none';
+        }
+        document.getElementById('loginMessage').textContent = '';
+        document.getElementById('registerMessage').textContent = '';
+    });
+    
+    // 登入按鈕
+    loginBtn.addEventListener('click', () => {
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const messageEl = document.getElementById('loginMessage');
+        
+        if (!username || !password) {
+            messageEl.textContent = '請輸入用戶名和密碼';
+            messageEl.style.color = '#e74c3c';
+            return;
+        }
+        
+        const result = loginUser(username, password);
+        if (result.success) {
+            messageEl.textContent = result.message;
+            messageEl.style.color = '#27ae60';
+            setTimeout(() => {
+                showMainApp();
+            }, 500);
+        } else {
+            messageEl.textContent = result.message;
+            messageEl.style.color = '#e74c3c';
+        }
+    });
+    
+    // 註冊按鈕
+    registerBtn.addEventListener('click', () => {
+        const username = document.getElementById('registerUsername').value.trim();
+        const email = document.getElementById('registerEmail').value.trim();
+        const password = document.getElementById('registerPassword').value;
+        const passwordConfirm = document.getElementById('registerPasswordConfirm').value;
+        const messageEl = document.getElementById('registerMessage');
+        
+        if (!username || !email || !password) {
+            messageEl.textContent = '請填寫所有必填欄位';
+            messageEl.style.color = '#e74c3c';
+            return;
+        }
+        
+        if (password !== passwordConfirm) {
+            messageEl.textContent = '兩次輸入的密碼不一致';
+            messageEl.style.color = '#e74c3c';
+            return;
+        }
+        
+        if (password.length < 4) {
+            messageEl.textContent = '密碼長度至少需要4個字符';
+            messageEl.style.color = '#e74c3c';
+            return;
+        }
+        
+        const result = registerUser(username, email, password);
+        if (result.success) {
+            messageEl.textContent = result.message;
+            messageEl.style.color = '#27ae60';
+            setTimeout(() => {
+                // 自動登入
+                currentUser = username;
+                localStorage.setItem('currentUser', username);
+                showMainApp();
+            }, 500);
+        } else {
+            messageEl.textContent = result.message;
+            messageEl.style.color = '#e74c3c';
+        }
+    });
+    
+    // 登出按鈕
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+        if (confirm('確定要登出嗎？')) {
+            logoutUser();
+            // 清空表單
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('registerUsername').value = '';
+            document.getElementById('registerPassword').value = '';
+            document.getElementById('registerPasswordConfirm').value = '';
+            showLoginScreen();
+        }
         });
-        
-        function handleMoodPomodoroResize(e) {
-            if (!isMoodPomodoroResizing) return;
-            e.preventDefault();
-            const rightPanel = document.getElementById('rightPanel');
-            const panelHeight = rightPanel.clientHeight;
-            const yPercent = Math.max(10, Math.min(40, (e.clientY - rightPanel.offsetTop) / panelHeight * 100));
-            
-            moodReminderContainer.style.flex = `0 0 ${yPercent}%`;
-            pomodoroContainer.style.flex = `1 1 ${100 - yPercent}%`;
-        }
-        
-        function stopMoodPomodoroResize() {
-            isMoodPomodoroResizing = false;
-            document.removeEventListener('mousemove', handleMoodPomodoroResize);
-            document.removeEventListener('mouseup', stopMoodPomodoroResize);
-        }
     }
     
-    // 確保番茄鐘有足夠的空間完整顯示
-    if (pomodoroContainer) {
-        pomodoroContainer.style.minHeight = '300px';
+    // 按 Enter 鍵登入/註冊
+    const loginPassword = document.getElementById('loginPassword');
+    const registerPasswordConfirm = document.getElementById('registerPasswordConfirm');
+    
+    if (loginPassword) {
+        loginPassword.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            loginBtn.click();
+        }
+        });
     }
+    
+    if (registerPasswordConfirm) {
+        registerPasswordConfirm.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                registerBtn.click();
+            }
+        });
+    }
+    
+    // 忘記密碼連結
+    const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+    const forgotPasswordForm = document.getElementById('forgotPasswordForm');
+    const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
+    const backToLoginBtn = document.getElementById('backToLoginBtn');
+    
+    if (forgotPasswordLink) {
+        forgotPasswordLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'none';
+            forgotPasswordForm.style.display = 'block';
+            loginTab.classList.remove('active');
+            registerTab.classList.remove('active');
+        });
+    }
+    
+    if (backToLoginBtn) {
+        backToLoginBtn.addEventListener('click', () => {
+            forgotPasswordForm.style.display = 'none';
+            document.getElementById('loginForm').style.display = 'block';
+            loginTab.classList.add('active');
+            const forgotMessage = document.getElementById('forgotPasswordMessage');
+            if (forgotMessage) {
+                forgotMessage.textContent = '';
+            }
+            const forgotEmail = document.getElementById('forgotEmail');
+            if (forgotEmail) {
+                forgotEmail.value = '';
+            }
+        });
+    }
+    
+    if (forgotPasswordBtn) {
+        forgotPasswordBtn.addEventListener('click', () => {
+            const email = document.getElementById('forgotEmail').value.trim();
+            const messageEl = document.getElementById('forgotPasswordMessage');
+            
+            if (!email) {
+                messageEl.textContent = '請輸入電子郵件';
+                messageEl.style.color = '#e74c3c';
+                return;
+            }
+            
+            const result = forgotPassword(email);
+            if (result.success) {
+                messageEl.innerHTML = result.message.replace(/\n/g, '<br>');
+                messageEl.style.color = '#27ae60';
+            } else {
+                messageEl.textContent = result.message;
+                messageEl.style.color = '#e74c3c';
+            }
+        });
+    }
+}
+
+// 顯示登入畫面
+function showLoginScreen() {
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('mainApp').style.display = 'none';
+}
+
+// 顯示主應用程式
+function showMainApp() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'flex';
+    document.getElementById('currentUserName').textContent = currentUser;
+    
+    // 先清空心情提醒輸入框，確保不會顯示其他用戶的內容
+    const moodReminder = document.getElementById('moodReminder');
+    if (moodReminder) {
+        moodReminder.value = '';
+    }
+    
+    // 初始化應用程式（會載入當前用戶的資料）
+    initApp();
+}
+
+// DOMContentLoaded 事件處理器
+document.addEventListener('DOMContentLoaded', () => {
+    // 檢查是否已登入
+    const savedUser = localStorage.getItem('currentUser');
+    if (savedUser) {
+        currentUser = savedUser;
+        showMainApp();
+    } else {
+        showLoginScreen();
+    }
+    
+    // 登入/註冊事件處理
+    setupAuthHandlers();
 });
