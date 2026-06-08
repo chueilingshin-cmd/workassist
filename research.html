@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>研究自動化</title>
+    <link rel="stylesheet" href="research.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-inner">
+            <h1>🔬 研究自動化</h1>
+            <p class="subtitle">輸入主題 → 自動拆解研究子問題 → 蒐集資料來源 → 一鍵產生研究報告</p>
+            <a class="back-link" href="index.html">← 回到待辦事項</a>
+        </div>
+    </header>
+
+    <main class="layout">
+        <!-- 左欄：研究專案清單 -->
+        <aside class="sidebar">
+            <div class="sidebar-head">
+                <h2>研究專案</h2>
+                <button id="newProjectBtn" class="btn primary-btn small">+ 新專案</button>
+            </div>
+            <ul id="projectList" class="project-list"></ul>
+        </aside>
+
+        <!-- 右欄：專案內容 -->
+        <section class="content">
+            <!-- 建立新專案 -->
+            <div id="createPanel" class="panel">
+                <h2>開啟一個新的研究</h2>
+                <p class="hint">輸入你想研究的主題，系統會自動幫你列出常見的研究子問題清單，你可以再自由增刪。</p>
+                <div class="form-row">
+                    <label for="topicInput">研究主題</label>
+                    <input type="text" id="topicInput" class="text-input" placeholder="例如：遠端工作對生產力的影響">
+                </div>
+                <div class="form-row">
+                    <label for="templateSelect">研究範本</label>
+                    <select id="templateSelect" class="text-input">
+                        <option value="general">通用研究（背景、現況、優缺點、趨勢…）</option>
+                        <option value="product">產品／市場調查</option>
+                        <option value="academic">學術／文獻探討</option>
+                        <option value="decision">決策比較（A vs B）</option>
+                        <option value="blank">空白（自己加問題）</option>
+                    </select>
+                </div>
+                <button id="createProjectBtn" class="btn primary-btn">開始研究</button>
+            </div>
+
+            <!-- 專案工作區 -->
+            <div id="workspace" class="panel hidden">
+                <div class="workspace-head">
+                    <div>
+                        <h2 id="wsTitle">主題</h2>
+                        <div class="progress-wrap">
+                            <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+                            <span id="progressText" class="progress-text">0%</span>
+                        </div>
+                    </div>
+                    <div class="workspace-actions">
+                        <button id="reportBtn" class="btn primary-btn small">📄 產生報告</button>
+                        <button id="deleteProjectBtn" class="btn danger-btn small">刪除專案</button>
+                    </div>
+                </div>
+
+                <div class="add-question-row">
+                    <input type="text" id="newQuestionInput" class="text-input" placeholder="新增一個研究子問題後按 Enter…">
+                    <button id="addQuestionBtn" class="btn secondary-btn">新增問題</button>
+                </div>
+
+                <div id="questionList" class="question-list"></div>
+            </div>
+
+            <!-- 報告檢視 -->
+            <div id="reportPanel" class="panel hidden">
+                <div class="workspace-head">
+                    <h2>研究報告</h2>
+                    <div class="workspace-actions">
+                        <button id="copyReportBtn" class="btn secondary-btn small">複製</button>
+                        <button id="downloadReportBtn" class="btn primary-btn small">下載 .md</button>
+                        <button id="backToWsBtn" class="btn secondary-btn small">← 返回</button>
+                    </div>
+                </div>
+                <pre id="reportOutput" class="report-output"></pre>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast"></div>
+    <script src="research.js"></script>
+</body>
+</html>
